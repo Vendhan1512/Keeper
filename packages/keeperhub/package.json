@@ -1,5 +1,19 @@
 {
-  "name": "@keeperhub/sdk",
+  "name": "@keeperhub/core",
   "version": "1.0.0",
-  "main": "src/index.ts"
+  "main": "src/index.ts",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@x402/core": "^2.20.0",
+    "@x402/evm": "^2.20.0",
+    "axios": "^1.19.0",
+    "ioredis": "^5.11.1",
+    "mppx": "^0.8.15",
+    "viem": "^2.55.10"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "^5.0.0"
+  }
 }

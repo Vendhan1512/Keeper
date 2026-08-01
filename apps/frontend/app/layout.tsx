@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
-import { ConnectButton } from '@rainbow-me/rainbowkit';
+import { AppShell } from "@/components/AppShell";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -13,11 +13,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className={inter.className}>
         <Providers>
-          <nav className="flex justify-between items-center p-4 border-b">
-            <h1 className="text-xl font-bold">KeeperHub</h1>
-            <ConnectButton />
-          </nav>
-          <main className="p-4">{children}</main>
+          <AppShell>
+            {children}
+          </AppShell>
         </Providers>
       </body>
     </html>

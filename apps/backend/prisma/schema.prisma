@@ -4,19 +4,18 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model User {
   id        String   @id @default(uuid())
-  email     String   @unique
-  name      String?
+  wallet    String   @unique
+  role      String   @default("user")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  wallets     Wallet[]
-  strategies  Strategy[]
-  auditLogs   AuditLog[]
+  
+  sessions  Session[]
+  wallets   Wallet[]
+  strategies Strategy[]
 }
 
 model Wallet {
@@ -25,48 +24,134 @@ model Wallet {
   userId    String
   user      User     @relation(fields: [userId], references: [id])
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  transactions Transaction[]
+  
+  executions Execution[]
+  scheduledExecutions ScheduledExecution[]
 }
 
-model Transaction {
-  id        String   @id @default(uuid())
-  hash      String   @unique
-  walletId  String
-  wallet    Wallet   @relation(fields: [walletId], references: [id])
-  status    String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Strategy {
-  id          String      @id @default(uuid())
-  name        String
-  description String?
-  userId      String
-  user        User        @relation(fields: [userId], references: [id])
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-
-  executions  Execution[]
-}
-
-model Execution {
-  id          String   @id @default(uuid())
-  strategyId  String
-  strategy    Strategy @relation(fields: [strategyId], references: [id])
-  status      String
-  result      String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
-
-model AuditLog {
+model Session {
   id        String   @id @default(uuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id])
-  action    String
-  details   String?
+  token     String   @unique
+  expiresAt DateTime
   createdAt DateTime @default(now())
+}
+
+model Execution {
+  id            String   @id @default(uuid())
+  walletId      String
+  wallet        Wallet   @relation(fields: [walletId], references: [id])
+  action        String
+  parameters    Json
+  status        String   @default("queued")
+  gasEstimate   String?
+  gasUsed       String?
+  retryCount    Int      @default(0)
+  transactionHash String?
+  explorerUrl   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  steps         ExecutionStep[]
+  auditEvents   AuditEvent[]
+  transactions  Transaction[]
+  retryHistory  RetryHistory[]
+}
+
+model ExecutionStep {
+  id            String   @id @default(uuid())
+  executionId   String
+  execution     Execution @relation(fields: [executionId], references: [id])
+  stepNumber    Int
+  action        String
+  status        String
+  createdAt     DateTime @default(now())
+}
+
+model Transaction {
+  id            String   @id @default(uuid())
+  executionId   String
+  execution     Execution @relation(fields: [executionId], references: [id])
+  hash          String   @unique
+  chain         String
+  status        String
+  createdAt     DateTime @default(now())
+}
+
+model AuditEvent {
+  id            String   @id @default(uuid())
+  executionId   String?
+  execution     Execution? @relation(fields: [executionId], references: [id])
+  type          String
+  sourceModule  String
+  payload       Json
+  timestamp     DateTime @default(now())
+}
+
+model Strategy {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  name          String
+  parameters    Json
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model PortfolioSnapshot {
+  id            String   @id @default(uuid())
+  walletAddress String
+  totalValueUsd Float
+  assets        Json
+  timestamp     DateTime @default(now())
+}
+
+model Notification {
+  id            String   @id @default(uuid())
+  userId        String
+  type          String
+  message       String
+  isRead        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+}
+
+model MetricsSnapshot {
+  id            Int      @id @default(autoincrement())
+  metricName    String
+  metricValue   Float
+  recordedAt    DateTime @default(now())
+}
+
+model RetryHistory {
+  id            Int      @id @default(autoincrement())
+  executionId   String
+  execution     Execution @relation(fields: [executionId], references: [id])
+  attempt       Int
+  reason        String
+  previousStatus String
+  nextStatus    String
+  timestamp     DateTime @default(now())
+}
+
+model MarketSnapshot {
+  id            Int      @id @default(autoincrement())
+  asset         String
+  price         Float
+  volume        Float
+  timestamp     DateTime @default(now())
+}
+
+model ScheduledExecution {
+  id            String   @id @default(uuid())
+  walletId      String
+  wallet        Wallet   @relation(fields: [walletId], references: [id])
+  action        String
+  parameters    Json
+  triggerType   String   // 'time' or 'condition'
+  triggerValue  String   // e.g. timestamp or price condition string
+  status        String   @default("pending") // pending, executed, cancelled
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
